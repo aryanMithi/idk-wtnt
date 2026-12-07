@@ -41,40 +41,22 @@
       "hero": null
     },
     {
-      "id": "gem-drop",
-      "title": "Gem Drop",
+      "id": "capcade-daily",
+      "title": "Capcade Daily",
       "tags": [
         "Puzzle"
       ],
-      "pitch": "Match falling gems before the jar fills up.",
-      "status": "soon",
-      "url": null,
-      "entry": null,
-      "art": null
-    },
-    {
-      "id": "turbo-turtles",
-      "title": "Turbo Turtles",
-      "tags": [
-        "Racing"
+      "pitch": "Six quick brain puzzles, new every day. Play one or all. Each puzzle gets harder as you get better at it.",
+      "facts": [
+        "6 puzzles",
+        "New every day"
       ],
-      "status": "soon",
-      "url": null,
+      "status": "live",
+      "badge": "NEW",
+      "url": "https://playcapcade.com/games/capcade-daily",
       "entry": null,
       "art": null,
-      "pitch": "The slowest racers just got rockets."
-    },
-    {
-      "id": "rocket-pogo",
-      "title": "Rocket Pogo",
-      "tags": [
-        "Jumping"
-      ],
-      "status": "soon",
-      "url": null,
-      "entry": null,
-      "art": null,
-      "pitch": "Bounce higher and higher. Don't look down."
+      "hero": null
     }
   ]
 }
