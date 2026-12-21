@@ -394,13 +394,15 @@ function renderList(){
     const pic = it.cover || (it.type === 'photo' || it.type === 'art' ? it.url : null);
     row.innerHTML = `${pic ? '<img class="thumb" alt="">' : `<span class="thumb">${LABEL[it.type] || it.type}</span>`}
       <div style="min-width:0"><div class="t"></div><div class="meta"><b>${LABEL[it.type] || it.type}</b> · ${it.views} views · ${it.likes} likes · ${new Date(it.createdAt).toLocaleDateString()}${it.published ? '' : ' · hidden'}</div></div>
-      <div class="acts"><button class="btn small" data-a="toggle">${it.published ? 'Hide' : 'Show'}</button><button class="btn small" data-a="rename">Rename</button>${it.type === 'track' ? `<button class="btn small" data-a="link" title="A link that opens the site on the monitor with this song playing">Copy link</button>` : ''}${it.type === 'track' || it.type === 'video' ? `<button class="btn small" data-a="swap" title="Keep the title, cover, plays and likes; change the ${it.type === 'track' ? 'audio' : 'video'} file">Replace ${it.type === 'track' ? 'audio' : 'video'}</button>` : ''}<button class="btn small danger" data-a="delete">Delete</button></div>`;
+      <div class="acts"><button class="btn small" data-a="toggle">${it.published ? 'Hide' : 'Show'}</button><button class="btn small" data-a="rename">Rename</button>${it.type === 'track' ? `<button class="btn small" data-a="link" title="A link that opens the site on the monitor with this song playing">Copy link</button>` : ''}${it.type === 'track' || it.type === 'video' ? `<button class="btn small" data-a="cover" title="Pick a new cover image; everything else stays">${it.cover ? 'Change cover' : 'Add cover'}</button>` : ''}${it.type === 'track' || it.type === 'video' ? `<button class="btn small" data-a="swap" title="Keep the title, cover, plays and likes; change the ${it.type === 'track' ? 'audio' : 'video'} file">Replace ${it.type === 'track' ? 'audio' : 'video'}</button>` : ''}<button class="btn small danger" data-a="delete">Delete</button></div>`;
     if (pic) row.querySelector('img').src = pic;
     row.querySelector('.t').textContent = it.title;
     row.querySelector('[data-a=toggle]').onclick = () => patch(it, { published: !it.published });
     row.querySelector('[data-a=rename]').onclick = () => { const t = prompt('New title', it.title); if (t && t.trim()) patch(it, { title: t.trim() }); };
     const lnk = row.querySelector('[data-a=link]');
     if (lnk) lnk.onclick = async () => { const u = location.origin + '/?s=' + it.id; try { await navigator.clipboard.writeText(u); lnk.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', u); } setTimeout(() => lnk.textContent = 'Copy link', 1800); };
+    const cv = row.querySelector('[data-a=cover]');
+    if (cv){ cv.onclick = () => replaceCover(it, cv); const th = row.querySelector('.thumb'); if (th){ th.style.cursor = 'pointer'; th.title = 'Change cover'; th.onclick = () => replaceCover(it, cv); } }
     const swap = row.querySelector('[data-a=swap]');
     if (swap) swap.onclick = () => replaceFile(it, swap);
     const del = row.querySelector('[data-a=delete]');
@@ -410,6 +412,22 @@ function renderList(){
     };
     list.appendChild(row);
   }
+}
+// a new cover for a song or video: the old one is deleted, the title, file, plays and likes stay
+function replaceCover(it, btn){
+  const pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'image/*';
+  pick.onchange = async () => {
+    const f = pick.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)){ alert('Pick an image (JPG, PNG or WebP).'); return; }
+    const label = btn.textContent; btn.disabled = true;
+    const j = job(`${it.title} · new cover`);
+    try {
+      const coverKey = await sendFile(f, it.type, 'cover', (l) => { j.progress(l / f.size * .98); btn.textContent = Math.round(l / f.size * 100) + '%'; });
+      await api('/api/items/' + it.id, { method:'PATCH', headers:{'content-type':'application/json'}, body: JSON.stringify({ coverKey }) });
+      j.done('Cover changed'); loadList();
+    } catch (e) { j.fail(e.message); btn.disabled = false; btn.textContent = label; }
+  };
+  pick.click();
 }
 // swap the file under an item: upload the new one, point the item at it, the old file is deleted
 function replaceFile(it, btn){

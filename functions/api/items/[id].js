@@ -8,12 +8,24 @@ async function load(env, id) {
 }
 
 // PATCH /api/items/:id  (admin) -> edit title, artist, description, show/hide,
-// or {fileKey} to swap the file underneath (same title, cover, plays and likes)
+// {fileKey} to swap the file underneath (same title, cover, plays and likes), or {coverKey} for a new cover
 export const onRequestPatch = handle(async ({ request, env, params }) => {
   await requireAdmin(request, env);
   await ensureSchema(env);
   const row = await load(env, params.id);
   const body = await readJson(request);
+  if (body.coverKey !== undefined) {
+    const key = checkKey(body.coverKey);
+    if (!['track', 'video'].includes(row.type)) throw new HttpError(400, 'Only songs and videos have covers.');
+    if (!key.startsWith(row.type + '/') || !key.split('/')[2].startsWith('cover-')) throw new HttpError(400, 'That is not a cover for this item.');
+    const head = await env.MEDIA.head(key);
+    if (!head) throw new HttpError(400, 'The new cover did not finish uploading. Try again.');
+    if (!/^image\//.test(head.httpMetadata?.contentType || '')) throw new HttpError(400, 'A cover has to be an image.');
+    const oldCover = row.cover_key;
+    await env.DB.prepare('UPDATE items SET cover_key = ? WHERE id = ?').bind(key, params.id).run();
+    // the old cover isn't used by anything now: free the space
+    if (oldCover && oldCover !== key && oldCover !== row.file_key){ await env.MEDIA.delete(oldCover); await forgetFiles(env, [oldCover]); }
+  }
   if (body.fileKey !== undefined) {
     const key = checkKey(body.fileKey);
     if (!key.startsWith(row.type + '/')) throw new HttpError(400, 'That file is the wrong kind for this item.');
